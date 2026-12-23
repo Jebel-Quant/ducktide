@@ -130,7 +130,9 @@ class TimeSeriesBase:
         Returns:
             A Polars DataFrame containing the query result.
         """
-        return self.con.execute(sql, args).pl()
+        relation = self.con.sql(sql, params=args)
+        # DuckDB 1 returns None for a statement without a result, such as CREATE TABLE.
+        return pl.DataFrame() if relation is None else relation.pl()
 
     def tables(self) -> list[str]:
         """Return tables (schema.table or table)."""
@@ -152,7 +154,8 @@ class TimeSeriesBase:
         # A targeted catalog lookup: listing every table (``SHOW ALL TABLES``)
         # costs more than the typical point query it guards.
         schema, _, name = table.rpartition(".")
-        return self.con.execute(sql.TABLE_EXISTS, [schema or "main", name]).fetchone() is not None
+        # fetchall, not fetchone: DuckDB 2 keeps a query open until its rows run out.
+        return bool(self.con.execute(sql.TABLE_EXISTS, [schema or "main", name]).fetchall())
 
     def __enter__(self) -> Self:
         """Enter the runtime context related to this object."""

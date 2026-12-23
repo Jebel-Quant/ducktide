@@ -221,17 +221,15 @@ class QueryMixin(TableBase):
     @property
     def empty(self) -> bool:
         """Return True if the table is empty, False otherwise."""
-        if not self.exists:
-            return True
-        result = self.connection.execute(sql.count_all(self.table_name)).fetchone()
-        return bool(result is None or result[0] == 0)
+        return len(self) == 0
 
     def __len__(self) -> int:
         """Return the number of rows in the table."""
         if not self.exists:
             return 0
-        result = self.connection.execute(sql.count_all(self.table_name)).fetchone()
-        return int(result[0]) if result else 0
+        # fetchall, not fetchone: DuckDB 2 keeps a query open until its rows run out.
+        ((count,),) = self.connection.execute(sql.count_all(self.table_name)).fetchall()
+        return int(count)
 
     def __bool__(self) -> bool:
         """Return True if the table is not empty, False otherwise."""

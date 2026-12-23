@@ -186,17 +186,19 @@ class WriteMixin(TableBase):
                 self.connection.executemany(sql.insert_row(self.table_name, cols, placeholders), values)
             else:
                 self.connection.register(_BULK_SOURCE, frame)
-                try:
-                    self.connection.execute(sql.insert_columns_from(self.table_name, cols, _BULK_SOURCE))
-                finally:
-                    self.connection.unregister(_BULK_SOURCE)
+                self.connection.execute(sql.insert_columns_from(self.table_name, cols, _BULK_SOURCE))
         except duckdb.ConstraintException as exc:
             self.connection.rollback()
             raise QueryError(f"Constraint violation inserting into '{self.table_name}': {exc}") from exc  # noqa: TRY003
         except Exception:
             self.connection.rollback()
             raise
-        self.connection.commit()
+        else:
+            self.connection.commit()
+        finally:
+            # After the rollback: DuckDB 2 refuses any other work on an aborted transaction.
+            if frame is not None:
+                self.connection.unregister(_BULK_SOURCE)
 
     def _frame_from_values(self, values: list[tuple[Any, ...]]) -> pl.DataFrame | None:
         """Build a column-wise DataFrame from row tuples, if Polars can hold them.
