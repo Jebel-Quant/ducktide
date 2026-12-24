@@ -88,7 +88,7 @@ class TimeSeriesQueryMixin(TimeSeriesBase):
             query, params = self._build_query(table, instrument_id, start, end)
             # The query's ORDER BY already sorts the rows; flag the column as
             # sorted for Polars (as .sort() would) rather than sorting again.
-            frame = self.con.execute(query, params).pl().set_sorted(self.time_col)
+            frame = self.query(query, *params).set_sorted(self.time_col)
             frame = self._apply_timezone(frame, timezone)
 
         except Exception as exc:

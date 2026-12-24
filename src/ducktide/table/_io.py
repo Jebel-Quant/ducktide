@@ -27,7 +27,7 @@ class IOMixin(TableBase):
             pl.DataFrame: A Polars DataFrame containing all rows from the table with
                 their column names preserved.
         """
-        return self.connection.execute(sql.select_all(self.table_name)).pl()
+        return self.connection.sql(sql.select_all(self.table_name)).pl()
 
     def _get_date_columns(self) -> set[str]:
         """Return the set of date columns that need special handling.
@@ -177,8 +177,7 @@ class IOMixin(TableBase):
         reader = sql.read_csv_expr(escaped_path, options)
 
         # Count rows first (for return value), then insert.
-        result = self.connection.execute(sql.count_all(reader)).fetchone()
-        row_count = int(result[0]) if result else 0
+        ((row_count,),) = self.connection.execute(sql.count_all(reader)).fetchall()
 
         self.connection.execute(sql.insert_from_query(self.table_name, sql.select_all(reader)))
         return row_count
@@ -205,8 +204,7 @@ class IOMixin(TableBase):
         reader = sql.read_parquet_expr(escaped_path)
 
         # Count rows first for return value, then insert.
-        result = self.connection.execute(sql.count_all(reader)).fetchone()
-        row_count = int(result[0]) if result else 0
+        ((row_count,),) = self.connection.execute(sql.count_all(reader)).fetchall()
 
         self.connection.execute(sql.insert_from_query(self.table_name, sql.select_all(reader)))
         return row_count
