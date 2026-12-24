@@ -8,14 +8,13 @@ authors = [{name = "Thomas Schmelzer"}]
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 keywords = ["duckdb", "polars", "pydantic", "orm", "repository-pattern", "time-series"]
 classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Intended Audience :: Developers",
     "Topic :: Database",
     "Typing :: Typed",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -24,8 +23,7 @@ classifiers = [
 
 dependencies = [
     "duckdb>=1.5.5,<3",
-    "polars>=1.44.2,<3; python_version < '3.15'",
-    "polars>=2.0.0,<3; python_version >= '3.15'",  # polars 1.x Series methods return None on 3.15
+    "polars>=2.0.0,<3",
     "pyarrow>=25.0.0",  # DuckDB hands results to Polars via Arrow (`.pl()`)
     "pydantic>=2.13.5,<3",
 ]

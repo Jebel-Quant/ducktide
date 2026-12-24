@@ -3,7 +3,7 @@
 Guidance for Claude Code sessions in this repository.
 
 ducktide: immutable Pydantic models and append-fast time series on DuckDB + Polars.
-Python >=3.11, managed with uv, tooling from the [rhiza](https://github.com/jebel-quant/rhiza)
+Python >=3.12, managed with uv, tooling from the [rhiza](https://github.com/jebel-quant/rhiza)
 template (`.rhiza/template.yml`).
 
 ## Commands
