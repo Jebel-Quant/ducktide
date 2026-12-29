@@ -79,6 +79,9 @@ fail_under = 100
 DEP002 = ["pyarrow"]
 
 [tool.rhiza-task]
+# rhiza-task still defaults to 0.7.2; drop this pin once its default has caught up.
+pytest-rhiza = "pytest-rhiza==0.9.0"
+
 # Match [tool.coverage.report] fail_under; the task's default of 90 overrides it on the CLI.
 coverage-fail-under = 100
 marimo-folder = "book/marimo/notebooks"
