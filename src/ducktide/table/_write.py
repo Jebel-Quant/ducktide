@@ -20,14 +20,14 @@ from ._base import TableBase
 
 # Name under which a bulk-insert batch is registered on the connection for the
 # duration of one ``INSERT ... SELECT``.
-_BULK_SOURCE = "__ducktide_bulk_insert"
+BULK_SOURCE = "__ducktide_bulk_insert"
 
 # Polars dtypes that do not survive the Arrow handoff to DuckDB: ``Object`` has
 # no Arrow equivalent and 128-bit integers are rejected by DuckDB's reader.
 _NON_ARROW_DTYPES = (pl.Object, pl.Int128, pl.UInt128)
 
 
-def _arrow_compatible(dtype: pl.DataType | DataTypeClass) -> bool:
+def arrow_compatible(dtype: pl.DataType | DataTypeClass) -> bool:
     """Return True if ``dtype``, including any nested dtypes, reaches DuckDB intact.
 
     Args:
@@ -37,13 +37,13 @@ def _arrow_compatible(dtype: pl.DataType | DataTypeClass) -> bool:
         False if the dtype or anything nested in it is one of ``_NON_ARROW_DTYPES``.
     """
     if isinstance(dtype, pl.Struct):
-        return all(_arrow_compatible(field.dtype) for field in dtype.fields)
+        return all(arrow_compatible(field.dtype) for field in dtype.fields)
     if isinstance(dtype, pl.List | pl.Array):
-        return _arrow_compatible(dtype.inner)
+        return arrow_compatible(dtype.inner)
     return not any(dtype == bad for bad in _NON_ARROW_DTYPES)
 
 
-def _uuids_as_text(column: list[Any]) -> list[Any]:
+def uuids_as_text(column: list[Any]) -> list[Any]:
     """Return a UUID column as canonical strings, or the column unchanged.
 
     Polars has no UUID dtype and would hold UUIDs as ``Object``, which cannot
@@ -185,8 +185,8 @@ class WriteMixin(TableBase):
                 placeholders = ", ".join("?" for _ in self.columns)
                 self.connection.executemany(sql.insert_row(self.table_name, cols, placeholders), values)
             else:
-                self.connection.register(_BULK_SOURCE, frame)
-                self.connection.execute(sql.insert_columns_from(self.table_name, cols, _BULK_SOURCE))
+                self.connection.register(BULK_SOURCE, frame)
+                self.connection.execute(sql.insert_columns_from(self.table_name, cols, BULK_SOURCE))
         except duckdb.ConstraintException as exc:
             self.connection.rollback()
             raise QueryError(f"Constraint violation inserting into '{self.table_name}': {exc}") from exc  # noqa: TRY003
@@ -198,7 +198,7 @@ class WriteMixin(TableBase):
         finally:
             # After the rollback: DuckDB 2 refuses any other work on an aborted transaction.
             if frame is not None:
-                self.connection.unregister(_BULK_SOURCE)
+                self.connection.unregister(BULK_SOURCE)
 
     def _frame_from_values(self, values: list[tuple[Any, ...]]) -> pl.DataFrame | None:
         """Build a column-wise DataFrame from row tuples, if Polars can hold them.
@@ -210,11 +210,11 @@ class WriteMixin(TableBase):
             The DataFrame, or None when a column has values Polars cannot
             represent in a form DuckDB can read (inference fails, or yields a
             dtype in ``_NON_ARROW_DTYPES``). UUID columns are sent as text; see
-            :func:`_uuids_as_text`.
+            :func:`uuids_as_text`.
         """
-        data = {col: _uuids_as_text([row[i] for row in values]) for i, col in enumerate(self.columns)}
+        data = {col: uuids_as_text([row[i] for row in values]) for i, col in enumerate(self.columns)}
         try:
             frame = pl.DataFrame(data, strict=True)
         except (TypeError, ValueError, OverflowError, pl.exceptions.PolarsError):
             return None
-        return frame if all(_arrow_compatible(dtype) for dtype in frame.dtypes) else None
+        return frame if all(arrow_compatible(dtype) for dtype in frame.dtypes) else None
