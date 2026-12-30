@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from ducktide.exceptions import DatabaseError, QueryError
 from ducktide.table import Table
-from ducktide.table._write import _BULK_SOURCE, _arrow_compatible, _uuids_as_text
+from ducktide.table._write import BULK_SOURCE, arrow_compatible, uuids_as_text
 
 from .conftest import MockModel
 
@@ -216,7 +216,7 @@ class TestWriteMixin:
             table.bulk_insert([MockModel(id=3, name="c"), MockModel(id=3, name="duplicate")])
 
         with pytest.raises(duckdb.CatalogException):
-            table.connection.execute(f"SELECT * FROM {_BULK_SOURCE}")  # noqa: S608 - constant relation name
+            table.connection.execute(f"SELECT * FROM {BULK_SOURCE}")  # noqa: S608 - constant relation name
 
     def test_bulk_insert_sends_uuids_as_text(self, token_table):
         """A UUID column takes the frame path as text and reads back as UUIDs, NULLs included."""
@@ -294,7 +294,7 @@ class TestWriteMixin:
 )
 def test_arrow_compatible(dtype, expected):
     """Dtypes DuckDB cannot read over Arrow are rejected, however deeply nested."""
-    assert _arrow_compatible(dtype) is expected
+    assert arrow_compatible(dtype) is expected
 
 
 @pytest.mark.parametrize(
@@ -310,7 +310,7 @@ def test_arrow_compatible(dtype, expected):
 )
 def test_uuids_as_text(column, expected):
     """Only a column of nothing but UUIDs (and NULLs) is converted; anything else is left as given."""
-    assert _uuids_as_text(column) == expected
+    assert uuids_as_text(column) == expected
 
 
 class TestReadOnlyWrites:
